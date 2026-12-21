@@ -1,3 +1,7 @@
 service:
   type: NodePort
   nodePort: 30500
+
+metrics:
+  serviceMonitor:
+    enabled: true
