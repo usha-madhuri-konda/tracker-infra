@@ -44,3 +44,8 @@ externalSecrets:
   refreshInterval: 1h
   dbPasswordSecret: tracker/postgres-password
   sessionKeySecret: tracker/secret-key
+
+metrics:
+  serviceMonitor:
+    enabled: false
+    interval: 30s
