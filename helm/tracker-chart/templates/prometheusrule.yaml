@@ -1,0 +1,45 @@
+{{- if .Values.metrics.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tracker
+  labels:
+    app.kubernetes.io/name: tracker
+spec:
+  groups:
+    - name: tracker
+      rules:
+        - alert: TrackerPodNotReady
+          expr: |-
+            kube_pod_status_ready{namespace="{{ .Release.Namespace }}", condition="false"} == 1
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Pod {{`{{ $labels.pod }}`}} has not been ready for 2 minutes"
+            description: "Kubernetes does not send traffic to a pod that is not ready. Look at the pod events and its previous logs."
+        - alert: TrackerPodRestartingRepeatedly
+          expr: |-
+            increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[15m]) >= 3
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Container {{`{{ $labels.container }}`}} in pod {{`{{ $labels.pod }}`}} restarted 3 or more times in 15 minutes"
+            description: "The container keeps crashing. Look at the previous logs and the exit code of the pod."
+        - alert: TrackerHighErrorRate
+          expr: |-
+            (
+              sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}", status=~"5.."}[2m]))
+              /
+              sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}"}[2m]))
+            ) > 0.05
+            and
+            sum(rate(http_requests_total{namespace="{{ .Release.Namespace }}"}[2m])) > 0.1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "More than 5 percent of tracker requests are failing with a 5xx status"
+            description: "Users are getting errors. Check the database first, then the app logs."
+{{- end }}
