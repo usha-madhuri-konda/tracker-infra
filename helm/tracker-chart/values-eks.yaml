@@ -7,3 +7,9 @@ postgres:
 
 externalSecrets:
   enabled: true
+
+metrics:
+  serviceMonitor:
+    enabled: true
+  prometheusRule:
+    enabled: true
